@@ -33,8 +33,10 @@
 
 / {
     behaviors {
-        /* Turn off both halves (dongle stays on). Wake a half with any of its thumb keys. */
-        halves_off: halves_off {
+        /* Turn off both halves (dongle stays on). Wake a half with any of its thumb keys.
+         * Node name must be <= 8 chars: split peripherals receive behaviors by
+         * device name, truncated to 8 ("halves_off" arrived as "halves_o"). */
+        halves_off: z_hv_off {
             compatible = "zmk,behavior-halves-off";
             #binding-cells = <0>;
         };
