@@ -108,6 +108,20 @@ silkscreen (nRF pin numbers). Index order follows the empirically verified trans
 
 Previous mounting (USB-C backward, `009…031` row): 111, 113, 115, 031, 029, 002 for the same indices.
 
-### Right half GPIO pin mapping
+### Right half GPIO pin mapping (nice!nano v2)
 
-Pins TBD — right overlay currently has placeholder pins.
+Same PCB flipped, so the same RP2040-Zero sockets are used but the footprint is mirrored:
+with USB-C forward the nano's `031…009` header row sits over the GP29…GP14 sockets.
+The right transform is the left one mirrored horizontally, with `row-offset`/`col-offset = 6`
+so it emits global positions 18–35 (peripheral transforms decide the positions the dongle receives).
+
+| Index | Role | nano pin | RP2040-Zero socket |
+|-------|------|----------|--------------------|
+| 0 | Row (bottom in transform) | 031 (P0.31) | GP29 |
+| 1 | Middle row | 029 (P0.29) | GP28 |
+| 2 | Row (top in transform) | 002 (P0.02) | GP27 |
+| 3 | Inner col | 111 (P1.11) | GP14 |
+| 4 | Middle col | 113 (P1.13) | GP15 |
+| 5 | Outer + thumb col | 115 (P1.15) | GP26 |
+
+Not yet verified on hardware.

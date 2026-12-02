@@ -18,9 +18,9 @@
      * 36-key map and shift the local kscan (row,col) 0-5 into 6-11 via offsets.
      * The left-half entries below are placeholders that the right half never hits.
      *
-     * Assumption: the right PCB is the reversed Cheapino PCB with the nice!nano
-     * wired to the same footprint pads as the left half, so it uses the same
-     * nRF pins and the left transform mirrored horizontally.
+     * The right PCB is the flipped Cheapino PCB: same RP2040-Zero sockets as the
+     * left (GP29/28/27 rows, GP14/15/26 cols), so the transform is the left one
+     * mirrored horizontally.
      */
     right_transform: keymap_transform_right {
         compatible = "zmk,matrix-transform";
@@ -42,16 +42,21 @@
         >;
     };
 
-    /* Same nRF pins as the left half (see assumption above) */
     kscan_right: kscan_right {
         compatible = "zmk,kscan-gpio-charlieplex";
+        /*
+         * nice!nano socketed USB-C forward. The footprint is mirrored on the
+         * flipped PCB, so its 031..009 header row sits over the GP29..GP14
+         * sockets (shifted one hole, like the left half). Index order matches
+         * the left half: GP29, GP28, GP27, GP14, GP15, GP26.
+         */
         gpios
-            = <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 0: bottom row (P1.11) */
-            , <&gpio1 13 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 1: middle row (P1.13) */
-            , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 2: top row    (P1.15) */
-            , <&gpio0 31 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 3: inner col  (P0.31) */
-            , <&gpio0 29 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 4: middle col (P0.29) */
-            , <&gpio0  2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 5: outer + thumb col (P0.02) */
+            = <&gpio0 31 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 0: nano 031 → GP29 socket */
+            , <&gpio0 29 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 1: nano 029 → GP28 socket (middle row) */
+            , <&gpio0  2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 2: nano 002 → GP27 socket (top row) */
+            , <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 3: nano 111 → GP14 socket (inner col) */
+            , <&gpio1 13 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 4: nano 113 → GP15 socket (middle col) */
+            , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 5: nano 115 → GP26 socket (outer + thumb col) */
             ;
     };
 };
