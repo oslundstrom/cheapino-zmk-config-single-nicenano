@@ -30,6 +30,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 static void reboot_to_bootloader(struct k_work *work) {
 #if CONFIG_CHEAPINO_USB_1200_BOOTLOADER_GPREGRET != 0
     NRF_POWER->GPREGRET = CONFIG_CHEAPINO_USB_1200_BOOTLOADER_GPREGRET;
+    __DSB(); /* make sure the write lands before the reset */
     NVIC_SystemReset();
 #else
     int ret = bootmode_set(BOOT_MODE_TYPE_BOOTLOADER);
@@ -51,10 +52,42 @@ static void dte_rate_changed(const struct device *dev, uint32_t rate) {
     }
 }
 
+#if CONFIG_CHEAPINO_USB_1200_BOOTLOADER_GPREGRET != 0
+/*
+ * Diagnostics for the dongle: capture the reset reason and GPREGRET as early as
+ * possible, then log them a few times once the USB log port is likely open.
+ */
+static uint32_t boot_resetreas;
+static uint32_t boot_gpregret;
+
+static int capture_boot_regs(void) {
+    boot_resetreas = NRF_POWER->RESETREAS;
+    boot_gpregret = NRF_POWER->GPREGRET;
+    return 0;
+}
+SYS_INIT(capture_boot_regs, PRE_KERNEL_1, 0);
+
+static void log_boot_regs(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(log_boot_regs_work, log_boot_regs);
+static int log_boot_regs_count;
+
+static void log_boot_regs(struct k_work *work) {
+    LOG_INF("boot diag: RESETREAS=0x%08x GPREGRET=0x%02x (now 0x%02x)", boot_resetreas,
+            boot_gpregret, NRF_POWER->GPREGRET);
+    if (++log_boot_regs_count < 6) {
+        k_work_schedule(&log_boot_regs_work, K_SECONDS(10));
+    }
+}
+#endif
+
 #define CDC_ACM_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(zephyr_cdc_acm_uart)
 
 static int usb_1200_bootloader_init(void) {
     const struct device *cdc = DEVICE_DT_GET(CDC_ACM_NODE);
+
+#if CONFIG_CHEAPINO_USB_1200_BOOTLOADER_GPREGRET != 0
+    k_work_schedule(&log_boot_regs_work, K_SECONDS(3));
+#endif
 
     if (!device_is_ready(cdc)) {
         LOG_WRN("1200 baud touch: CDC ACM device not ready");
