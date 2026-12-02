@@ -17,7 +17,7 @@
 #include <zephyr/logging/log.h>
 
 #include <zmk/behavior.h>
-#include <zmk/pm.h>
+#include "cheapino_soft_off.h"
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -28,7 +28,7 @@ static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
                                      struct zmk_behavior_binding_event event) {
 #if IS_SPLIT_PERIPHERAL && IS_ENABLED(CONFIG_ZMK_PM_SOFT_OFF)
     LOG_INF("halves_off: entering soft-off");
-    zmk_pm_soft_off();
+    cheapino_soft_off(); /* powers off, or reboots on failure */
 #endif
     return ZMK_BEHAVIOR_OPAQUE;
 }

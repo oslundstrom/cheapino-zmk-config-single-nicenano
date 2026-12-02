@@ -11,7 +11,7 @@
 
 #include <zmk/event_manager.h>
 #include <zmk/events/activity_state_changed.h>
-#include <zmk/pm.h>
+#include "cheapino_soft_off.h"
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -20,8 +20,7 @@ static int sleep_soft_off_listener(const zmk_event_t *eh) {
 
     if (ev != NULL && ev->state == ZMK_ACTIVITY_SLEEP) {
         LOG_INF("Idle sleep: entering soft-off with wakeup keys armed");
-        int err = zmk_pm_soft_off(); /* does not return on success */
-        LOG_ERR("zmk_pm_soft_off failed (%d)", err);
+        cheapino_soft_off(); /* powers off, or reboots on failure */
     }
 
     return ZMK_EV_EVENT_BUBBLE;

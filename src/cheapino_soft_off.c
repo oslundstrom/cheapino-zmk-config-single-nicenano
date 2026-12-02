@@ -1,0 +1,123 @@
+/*
+ * Soft-off with failure diagnostics. Mirrors zmk_pm_soft_off() (app/src/pm.c):
+ *   1. suspend every device (errors ignored), disabling kscan-as-wakeup;
+ *   2. arm the zmk,soft-off-wakeup-sources (here: thumb-key wakers);
+ *   3. suspend remaining devices, checking errors;
+ *   4. sys_poweroff().
+ * ZMK returns from step 3 on error and only resumes the devices from step 3,
+ * which leaves BLE/kscan dead without powering off. Here we record the failing
+ * device and reboot instead; the record is logged after the reboot.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <string.h>
+#include <zephyr/kernel.h>
+#include <zephyr/device.h>
+#include <zephyr/devicetree.h>
+#include <zephyr/init.h>
+#include <zephyr/pm/device.h>
+#include <zephyr/pm/device_runtime.h>
+#include <zephyr/sys/poweroff.h>
+#include <zephyr/sys/reboot.h>
+#include <zephyr/linker/section_tags.h>
+#include <zephyr/logging/log.h>
+
+#include "cheapino_soft_off.h"
+
+LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
+
+#define FAIL_MAGIC 0x50FF0FF5
+
+struct soft_off_failure {
+    uint32_t magic;
+    int err;
+    char dev_name[40];
+};
+
+static __noinit struct soft_off_failure last_failure;
+
+#if DT_HAS_COMPAT_STATUS_OKAY(zmk_soft_off_wakeup_sources)
+#define DEVICE_WITH_SEP(node_id, prop, idx) DEVICE_DT_GET(DT_PROP_BY_IDX(node_id, prop, idx)),
+static const struct device *wakers[] = {
+    DT_FOREACH_PROP_ELEM(DT_INST(0, zmk_soft_off_wakeup_sources), wakeup_sources, DEVICE_WITH_SEP)};
+#endif
+
+static void fail_and_reboot(const struct device *dev, int err) {
+    last_failure.magic = FAIL_MAGIC;
+    last_failure.err = err;
+    strncpy(last_failure.dev_name, dev ? dev->name : "?", sizeof(last_failure.dev_name) - 1);
+    last_failure.dev_name[sizeof(last_failure.dev_name) - 1] = '\0';
+    sys_reboot(SYS_REBOOT_WARM);
+}
+
+void cheapino_soft_off(void) {
+    const struct device *devs;
+    size_t count = z_device_get_all_static(&devs);
+
+    /* 1. Suspend everything (kscan included), errors ignored as in ZMK. */
+    for (size_t i = 0; i < count; i++) {
+        const struct device *dev = &devs[i];
+        if (pm_device_wakeup_is_enabled(dev)) {
+            pm_device_wakeup_enable(dev, false);
+        }
+        pm_device_action_run(dev, PM_DEVICE_ACTION_SUSPEND);
+    }
+
+#if DT_HAS_COMPAT_STATUS_OKAY(zmk_soft_off_wakeup_sources)
+    /* 2. Arm the wakeup sources. */
+    for (size_t i = 0; i < ARRAY_SIZE(wakers); i++) {
+        pm_device_wakeup_enable(wakers[i], true);
+        int ret = pm_device_action_run(wakers[i], PM_DEVICE_ACTION_RESUME);
+        if (ret < 0 && ret != -EALREADY) {
+            fail_and_reboot(wakers[i], ret);
+        }
+    }
+#endif
+
+    /* 3. Suspend whatever is left, checking errors (as zmk_pm_suspend_devices). */
+    for (const struct device *dev = devs + count - 1; dev >= devs; dev--) {
+        if (!device_is_ready(dev) || pm_device_is_busy(dev) || pm_device_wakeup_is_enabled(dev) ||
+            pm_device_runtime_is_enabled(dev)) {
+            continue;
+        }
+        int ret = pm_device_action_run(dev, PM_DEVICE_ACTION_SUSPEND);
+        if (ret == -ENOSYS || ret == -ENOTSUP || ret == -EALREADY) {
+            continue;
+        }
+        if (ret < 0) {
+            fail_and_reboot(dev, ret);
+        }
+    }
+
+    /* 4. Off. Wakes (as a reset) on one of the armed wakeup keys. */
+    sys_poweroff();
+}
+
+/* Report a recorded failure a few times after boot, once the log port is up. */
+static struct soft_off_failure reported;
+static int report_count;
+
+static void report_work_cb(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(report_work, report_work_cb);
+
+static void report_work_cb(struct k_work *work) {
+    LOG_ERR("soft-off failed before reboot: device '%s' refused suspend (err %d)",
+            reported.dev_name, reported.err);
+    if (++report_count < 6) {
+        k_work_schedule(&report_work, K_SECONDS(10));
+    }
+}
+
+static int report_init(void) {
+    if (last_failure.magic == FAIL_MAGIC) {
+        reported = last_failure;
+        last_failure.magic = 0;
+        k_work_schedule(&report_work, K_SECONDS(3));
+    } else {
+        LOG_INF("soft-off: no failure recorded");
+    }
+    return 0;
+}
+
+SYS_INIT(report_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
