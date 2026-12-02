@@ -92,7 +92,7 @@ flash_half() { # side serial
     else
       echo "$side: not found on USB. Plug it in and enter UF2 mode (double-tap reset or the layer key)."
     fi
-    dev=$(wait_for 60 uf2_drive_for_serial "$serial") || { echo "$side: no UF2 drive appeared" >&2; return 1; }
+    dev=$(wait_for "${CHEAPINO_WAIT:-60}" uf2_drive_for_serial "$serial") || { echo "$side: no UF2 drive appeared" >&2; return 1; }
   fi
   sleep 1
   mnt=$(lsblk -no MOUNTPOINT "$dev")
@@ -115,7 +115,7 @@ flash_dongle() {
     else
       echo "dongle: not found. Plug it in and press its sideways RESET button."
     fi
-    dfu=$(wait_for 60 port_for_serial "$DONGLE_DFU_SERIAL") || { echo "dongle: DFU bootloader did not appear" >&2; return 1; }
+    dfu=$(wait_for "${CHEAPINO_WAIT:-60}" port_for_serial "$DONGLE_DFU_SERIAL") || { echo "dongle: DFU bootloader did not appear" >&2; return 1; }
   fi
   sleep 1
   echo "dongle: DFU on $dfu"
