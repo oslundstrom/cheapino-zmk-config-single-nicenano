@@ -26,13 +26,18 @@
 
     kscan_left: kscan_left {
         compatible = "zmk,kscan-gpio-charlieplex";
+        /*
+         * nice!nano mounted USB-C forward in the RP2040-Zero sockets, using its
+         * 017..106 header row. Index order = RP2040 pads GP29, GP28, GP27, GP14,
+         * GP15, GP26 (matches the empirically verified transform).
+         */
         gpios
-            = <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 0: (GP29, P1.11) — testing swap */
-            , <&gpio1 13 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 1: middle row (GP28, P1.13) */
-            , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 2: (GP27, P1.15) — testing swap */
-            , <&gpio0 31 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 3: rightmost col (GP14, P0.31) */
-            , <&gpio0 29 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 4: middle col    (GP15, P0.29) */
-            , <&gpio0  2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 5: leftmost + thumb col (GP26, P0.02) */
+            = <&gpio0 17 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 0: nano 017 → GP29 socket */
+            , <&gpio0 20 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 1: nano 020 → GP28 socket (middle row) */
+            , <&gpio0 22 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 2: nano 022 → GP27 socket (top row) */
+            , <&gpio0 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 3: nano 011 → GP14 socket (rightmost col) */
+            , <&gpio1  0 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 4: nano 100 → GP15 socket (middle col) */
+            , <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 5: nano 024 → GP26 socket (leftmost + thumb col) */
             ;
     };
 };
