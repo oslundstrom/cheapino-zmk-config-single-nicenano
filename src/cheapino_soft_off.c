@@ -8,6 +8,12 @@
  * which leaves BLE/kscan dead without powering off. Here we record the failing
  * device and reboot instead; the record is logged after the reboot.
  *
+ * The kscan is NOT suspended through PM: ZMK's charlieplex driver
+ * (kscan_charlieplex_pm_action) always calls interrupt_configure on SUSPEND,
+ * even without interrupt-gpios, dereferencing a NULL GPIO port and faulting.
+ * Instead scanning is stopped via the kscan API and its pins are disconnected
+ * here; the wakeup triggers then take over the thumb pins.
+ *
  * SPDX-License-Identifier: MIT
  */
 
@@ -21,6 +27,8 @@
 #include <zephyr/sys/poweroff.h>
 #include <zephyr/sys/reboot.h>
 #include <zephyr/linker/section_tags.h>
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/kscan.h>
 #include <zephyr/logging/log.h>
 
 #include "cheapino_soft_off.h"
@@ -43,6 +51,21 @@ static const struct device *wakers[] = {
     DT_FOREACH_PROP_ELEM(DT_INST(0, zmk_soft_off_wakeup_sources), wakeup_sources, DEVICE_WITH_SEP)};
 #endif
 
+#define KSCAN_NODE DT_CHOSEN(zmk_kscan)
+#define KSCAN_GPIO_SPEC(idx, _) GPIO_DT_SPEC_GET_BY_IDX(KSCAN_NODE, gpios, idx)
+static const struct device *const kscan_dev = DEVICE_DT_GET(KSCAN_NODE);
+static const struct gpio_dt_spec kscan_gpios[] = {
+    LISTIFY(DT_PROP_LEN(KSCAN_NODE, gpios), KSCAN_GPIO_SPEC, (, ))};
+
+static void stop_kscan(void) {
+    kscan_disable_callback(kscan_dev);
+    /* Let an in-flight scan pass (we may run outside the system workqueue). */
+    k_msleep(20);
+    for (size_t i = 0; i < ARRAY_SIZE(kscan_gpios); i++) {
+        gpio_pin_configure_dt(&kscan_gpios[i], GPIO_DISCONNECTED);
+    }
+}
+
 static void fail_and_reboot(const struct device *dev, int err) {
     last_failure.magic = FAIL_MAGIC;
     last_failure.err = err;
@@ -55,9 +78,15 @@ void cheapino_soft_off(void) {
     const struct device *devs;
     size_t count = z_device_get_all_static(&devs);
 
-    /* 1. Suspend everything (kscan included), errors ignored as in ZMK. */
+    /* 0. Stop the key scanner without PM (see header comment). */
+    stop_kscan();
+
+    /* 1. Suspend everything except the kscan, errors ignored as in ZMK. */
     for (size_t i = 0; i < count; i++) {
         const struct device *dev = &devs[i];
+        if (dev == kscan_dev) {
+            continue;
+        }
         if (pm_device_wakeup_is_enabled(dev)) {
             pm_device_wakeup_enable(dev, false);
         }
@@ -77,6 +106,9 @@ void cheapino_soft_off(void) {
 
     /* 3. Suspend whatever is left, checking errors (as zmk_pm_suspend_devices). */
     for (const struct device *dev = devs + count - 1; dev >= devs; dev--) {
+        if (dev == kscan_dev) {
+            continue;
+        }
         if (!device_is_ready(dev) || pm_device_is_busy(dev) || pm_device_wakeup_is_enabled(dev) ||
             pm_device_runtime_is_enabled(dev)) {
             continue;
