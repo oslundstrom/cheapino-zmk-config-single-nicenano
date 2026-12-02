@@ -60,7 +60,7 @@
         };
         MEDIA {
           bindings = <
-          /* left: top row — W: bootloader (UF2 mode), E: reset (this half) */
+          /* left: top row — W: bootloader (UF2 mode), E: reset — left half (hold left thumb ESC) */
           &kp C_VOLUME_UP &bootloader &sys_reset &none &none
           /* left: middle row */
           &none &none &none &none &kp C_MUTE
@@ -72,8 +72,8 @@
           &bt BT_CLR_ALL &bt BT_PRV &bt BT_NXT &kp C_POWER &none
           /* right: middle row */
           &none &trans &trans &trans &trans
-          /* right: bottom row — ,: reset, .: bootloader (UF2 mode) (this half) */
-          &none &none &sys_reset &bootloader &none
+          /* right: bottom row */
+          &none &none &none &none &none
           /* right: thumbs */
           &none &none &none
           >;
@@ -128,8 +128,8 @@
           &kp TILDE &kp EXCL &kp AT &kp HASH &kp PIPE
           /* left: thumbs */
           &kp LEFT_PARENTHESIS &kp RIGHT_PARENTHESIS &kp UNDERSCORE
-          /* right: top row */
-          &none &none &none &none &none
+          /* right: top row — I: reset, O: bootloader (UF2 mode) — right half (hold right thumb ENTER) */
+          &none &none &sys_reset &bootloader &none
           /* right: middle row */
           &none &trans &trans &trans &trans
           /* right: bottom row */
