@@ -76,12 +76,15 @@ port_for_serial() { # usb serial → tty path or empty
   done
 }
 
-uf2_drive_for_serial() { # usb serial → block device or empty
+uf2_drive_for_serial() { # usb serial → block device of its UF2 drive, or empty
+  # Look up by USB serial, not by label: several boards in UF2 mode all carry the
+  # label NICENANO, and /dev/disk/by-label can only point at one of them.
   local d
-  for d in /dev/disk/by-label/NICENANO*; do
+  for d in /dev/disk/by-id/usb-*"$1"*; do
     [ -e "$d" ] || continue
+    case "$d" in *-part*) continue;; esac
     d=$(readlink -f "$d")
-    if udevadm info -q property -n "$d" | grep -qx "ID_SERIAL_SHORT=$1"; then echo "$d"; return; fi
+    [ "$(lsblk -no LABEL "$d" 2>/dev/null)" = NICENANO ] && { echo "$d"; return; }
   done
 }
 
@@ -120,8 +123,12 @@ flash_half() { # side serial
   [ -n "$mnt" ] || { udisksctl mount -b "$dev" >/dev/null; mnt=$(lsblk -no MOUNTPOINT "$dev"); }
   echo "$side: copying $(basename "$file") to $mnt"
   cp "$file" "$mnt/" && sync || true   # the drive vanishes as the board reboots
-  wait_for 30 port_for_serial "$serial" >/dev/null && echo "$side: running new firmware" \
-    || echo "$side: flashed (no USB serial port seen yet)"
+  if [ -n "$use_dev" ]; then
+    wait_for 30 port_for_serial "$serial" >/dev/null && echo "$side: running new firmware" \
+      || echo "$side: flashed (no USB serial port seen yet)"
+  else
+    echo "$side: flashed (production firmware has no USB function; check that it types)"
+  fi
 }
 
 flash_dongle() {
