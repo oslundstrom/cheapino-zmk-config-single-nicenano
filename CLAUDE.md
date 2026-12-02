@@ -28,11 +28,8 @@ boards/shields/cheapinov2/
     ├── nice_nano_nrf52840_zmk.overlay   ← &pro_micro charlieplex GPIO pins
     └── rp2040_zero_rp2040_zmk.overlay   ← &gpio0 charlieplex GPIO pins
 
-boards/rp2040_zero/            ← ZMK board variant (not in ZMK upstream)
-├── board.yml                  ← extends rp2040_zero with zmk variant
-├── Kconfig.rp2040_zero        ← selects ZMK_BOARD_COMPAT
-├── rp2040_zero_rp2040_zmk.dts
-└── rp2040_zero_rp2040_zmk_defconfig
+(rp2040_zero/rp2040/zmk comes from ZMK upstream: app/boards/waveshare/rp2040_zero.
+ Do not add a local copy — a duplicate "zmk" variant breaks the build.)
 
 config/cheapinov2.conf         ← ZMK Studio + USB logging flags
 zephyr/module.yml              ← board_root: . (exposes boards/ to ZMK)
