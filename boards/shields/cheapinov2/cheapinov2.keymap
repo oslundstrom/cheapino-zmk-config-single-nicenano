@@ -81,7 +81,7 @@
           /* left: thumbs */
           &none &trans &trans
           /* right: top row */
-          &none &none &none &kp C_POWER &none
+          &none &none &none &none &none
           /* right: middle row */
           &none &trans &trans &trans &trans
           /* right: bottom row */
@@ -153,7 +153,7 @@
         FUNCTION {
           bindings = <
           /* left: top row */
-          &kp C_POWER &none &none &none &none
+          &none &none &none &none &none
           /* left: middle row */
           &trans &trans &trans &trans &none
           /* left: bottom row */
