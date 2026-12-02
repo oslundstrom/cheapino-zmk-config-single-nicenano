@@ -16,6 +16,25 @@ logging enabled in the half's conf. Fallbacks: hold ESC+W / ENTER+O or double-ta
 The dongle (PCA10059) always needs its sideways RESET button: its stock bootloader only enters
 DFU on a pin reset (GPREGRET 0xB1 was tested and is ignored); `cheapino-flash` prompts for it.
 
+## Power: sleep, soft-off, wake (wireless halves)
+
+- Halves deep-sleep after 15 min idle on battery (`CONFIG_ZMK_SLEEP`, never on USB) and on
+  `&halves_off` (left: hold ESC + R, right: hold ENTER + U; dongle stays on).
+- Wake: the three thumb keys of each half. `zmk,gpio-key-wakeup-trigger` nodes in the half
+  overlays hold the thumb-column pin (kscan index 5) high and arm the three row pins (0–2).
+- Both paths go through `cheapino_soft_off()` (`src/cheapino_soft_off.c`), not ZMK's
+  `zmk_pm_soft_off()`, because of two upstream problems found on hardware (2026-12-02):
+  1. ZMK's idle-sleep path powers off without arming soft-off wakers → `src/sleep_soft_off.c`
+     hooks `ZMK_ACTIVITY_SLEEP` and calls our soft-off instead.
+  2. `kscan_charlieplex_pm_action()` SUSPEND calls `interrupt_configure()` even without
+     `interrupt-gpios` → NULL GPIO port deref → hard fault → halted half that looks off but
+     can't be woken (not even by VBUS). Our soft-off stops the kscan via its API and
+     disconnects its pins instead of PM-suspending it.
+- If a device refuses suspend, or on any fatal error, the half records it in `__noinit` RAM,
+  reboots, and logs `soft-off failed before reboot: ...` on the next boot.
+- Split behaviors are sent to peripherals by device name truncated to 8 chars, so custom
+  behavior nodes need short names (`&halves_off` lives at node `z_hv_off`).
+
 ## Building
 
 Firmware is built via GitHub Actions — push to `main`. No local build. Both targets are defined in `build.yaml`:
