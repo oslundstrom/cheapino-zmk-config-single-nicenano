@@ -29,13 +29,14 @@ Cheapino PCB's RP2040-Zero footprint; see CLAUDE.md for the pin mapping.
 | Right half | `nice_nano/nrf52840/zmk` | `cheapino_wireless_right` |
 | Dongle | `nrf52840dongle/nrf52840/zmk` | `cheapino_wireless_dongle` |
 
-- **Sleep:** halves deep-sleep after 15 min idle on battery; hold ESC + R (or ENTER + U) to
+- **Sleep:** halves deep-sleep after 15 min idle (also while charging); hold ESC + R (or ENTER + U) to
   turn both halves off. Wake a half with any of its thumb keys.
 - **Flashing:** `nix develop -c cheapino-flash left right dongle` downloads the latest CI
   firmware and flashes everything over USB: hold ESC+W (left) / ENTER+O (right) to put a half
   in its bootloader; the dongle needs its sideways RESET button. `--dev` flashes the dev
   variants (USB logging; halves then enter the bootloader on their own).
-- **USB:** in production the dongle shows up only as a keyboard, and the halves only charge.
+- **USB:** in production the dongle shows up only as a keyboard; the halves don't show up
+  at all (USB only charges them).
 - **Security:** the halves talk to the dongle over encrypted BLE (LE Secure Connections);
   pairing a computer to the dongle over Bluetooth requires a passkey.
 

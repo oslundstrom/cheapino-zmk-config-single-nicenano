@@ -11,7 +11,8 @@ ZMK firmware configuration for the **Cheapino v2** — a custom 36-key single-PC
 CI builds two variants of each wireless device:
 - **Production** (default artifacts): no USB serial/logging anywhere. The dongle presents only
   the HID keyboard (`CONFIG_BOARD_SERIAL_BACKEND_CDC_ACM=n` drops the nrf52840dongle board's
-  default CDC console); the halves have no USB function at all (USB only charges).
+  default CDC console); the halves have no USB stack at all (`USB_DEVICE_STACK=n`, else ZMK's
+  usb.c enumerates an empty device), so they also sleep while charging (charger is separate HW).
 - **Dev** (`*-dev` artifacts, snippet `snippets/cheapino-dev`): USB logging on all three; on
   the halves this also provides the USB serial port for the 1200-baud bootloader trigger
   (`src/usb_1200_bootloader.c`, compiled only when `USB_CDC_ACM` is on).
@@ -25,7 +26,8 @@ always needs its sideways RESET button: its stock bootloader only enters DFU on 
 
 ## Power: sleep, soft-off, wake (wireless halves)
 
-- Halves deep-sleep after 15 min idle on battery (`CONFIG_ZMK_SLEEP`, never on USB) and on
+- Halves deep-sleep after 15 min idle (`CONFIG_ZMK_SLEEP`; also on USB in production, since
+  ZMK can only detect USB power with the USB stack on) and on
   `&halves_off` (left: hold ESC + R, right: hold ENTER + U; dongle stays on).
 - Wake: the three thumb keys of each half. `zmk,gpio-key-wakeup-trigger` nodes in the half
   overlays hold the thumb-column pin (kscan index 5) high and arm the three row pins (0–2).
