@@ -13,6 +13,10 @@ ZMK firmware for the [Cheapino v2](https://github.com/tompi/cheapino) — a 36-k
 
 Push to `main` → GitHub Actions builds both and produces artifacts.
 
+## Keymap
+
+See [docs/keymap.md](docs/keymap.md) for all layers, including the per-half bootloader/reset keys.
+
 ## Planned: Wireless split
 
 A future variant with two independent halves and a USB dongle:

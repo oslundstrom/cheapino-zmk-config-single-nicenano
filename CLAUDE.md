@@ -50,6 +50,8 @@ To add a third MCU: create `boards/shields/cheapinov2/boards/<board_id>.overlay`
 | `lt 2 SPACE` | NAV | `lt 6 BACKSPACE` | NUMPAD |
 | `lt 3 TAB` | MOUSE | `lt 5 DELETE` | FUNCTION |
 
+Human-readable layer diagrams live in `docs/keymap.md` — update them whenever the keymap changes.
+
 HOME-ROW MODS on BASE layer: `&mt` with `tap-preferred`, 150ms tapping term, `require-prior-idle-ms = 150`.
 
 ## Charlieplex matrix
