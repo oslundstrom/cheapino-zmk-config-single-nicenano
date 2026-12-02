@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Flash the Cheapino wireless split from CI artifacts, hands-free.
+#
+#   cheapino-flash [--run RUN_ID] [--dir DIR] left|right|dongle ...
+#
+# Firmware: downloaded from a GitHub Actions run (default: latest successful
+# run on main), or taken from --dir. Each device must be plugged in by USB.
+# If it runs ZMK with USB logging, its CDC port is set to 1200 baud to reboot
+# it into the bootloader; if it is already in its bootloader, it is flashed
+# directly; otherwise you are asked to enter the bootloader manually.
+set -euo pipefail
+
+REPO=oslundstrom/cheapino-zmk-config-single-nicenano
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+# shellcheck source=/dev/null
+. "${CHEAPINO_DEVICES:-$here/devices.env}"
+
+run="" dir=""
+targets=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --run) run=$2; shift 2;;
+    --dir) dir=$2; shift 2;;
+    left|right|dongle) targets+=("$1"); shift;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0;;
+    *) echo "unknown argument: $1" >&2; exit 1;;
+  esac
+done
+[ ${#targets[@]} -gt 0 ] || { echo "usage: cheapino-flash [--run ID] [--dir DIR] left|right|dongle ..." >&2; exit 1; }
+
+if [ -z "$dir" ]; then
+  if [ -z "$run" ]; then
+    run=$(gh run list -R "$REPO" -b main -s success -L 1 --json databaseId --jq '.[0].databaseId')
+  fi
+  dir=${XDG_CACHE_HOME:-$HOME/.cache}/cheapino-fw/$run
+  if [ ! -d "$dir" ]; then
+    echo "Downloading firmware from run $run ..."
+    mkdir -p "$dir"
+    (cd "$dir" && gh run download "$run" -R "$REPO" -p 'artifact-cheapino_wireless_*' >/dev/null)
+  fi
+  echo "Firmware: run $run ($dir)"
+fi
+
+fw() { # side → firmware file
+  case "$1" in
+    left)   ls "$dir"/*cheapino_wireless_left-nice_nano*/*.uf2;;
+    right)  ls "$dir"/*cheapino_wireless_right-nice_nano*/*.uf2;;
+    dongle) ls "$dir"/*cheapino_wireless_dongle-nrf52840dongle*/*.bin;;
+  esac
+}
+
+port_for_serial() { # usb serial → tty path or empty
+  local link
+  for link in /dev/serial/by-id/*"$1"*; do
+    [ -e "$link" ] && { readlink -f "$link"; return; }
+  done
+}
+
+uf2_drive_for_serial() { # usb serial → block device or empty
+  local d
+  for d in /dev/disk/by-label/NICENANO*; do
+    [ -e "$d" ] || continue
+    d=$(readlink -f "$d")
+    if udevadm info -q property -n "$d" | grep -qx "ID_SERIAL_SHORT=$1"; then echo "$d"; return; fi
+  done
+}
+
+wait_for() { # seconds command... → output of command once non-empty
+  local end=$((SECONDS + $1)); shift
+  local out
+  while [ $SECONDS -lt $end ]; do
+    out=$("$@" || true)
+    [ -n "$out" ] && { echo "$out"; return 0; }
+    sleep 0.5
+  done
+  return 1
+}
+
+touch_1200() { # tty → reboot device into bootloader
+  stty -F "$1" 1200 2>/dev/null || true
+}
+
+flash_half() { # side serial
+  local side=$1 serial=$2 file dev port mnt
+  file=$(fw "$side")
+  dev=$(uf2_drive_for_serial "$serial")
+  if [ -z "$dev" ]; then
+    port=$(port_for_serial "$serial")
+    if [ -n "$port" ]; then
+      echo "$side: 1200-baud touch on $port"
+      touch_1200 "$port"
+    else
+      echo "$side: not found on USB. Plug it in and enter UF2 mode (double-tap reset or the layer key)."
+    fi
+    dev=$(wait_for 60 uf2_drive_for_serial "$serial") || { echo "$side: no UF2 drive appeared" >&2; return 1; }
+  fi
+  sleep 1
+  mnt=$(lsblk -no MOUNTPOINT "$dev")
+  [ -n "$mnt" ] || { udisksctl mount -b "$dev" >/dev/null; mnt=$(lsblk -no MOUNTPOINT "$dev"); }
+  echo "$side: copying $(basename "$file") to $mnt"
+  cp "$file" "$mnt/" && sync || true   # the drive vanishes as the board reboots
+  wait_for 30 port_for_serial "$serial" >/dev/null && echo "$side: running new firmware" \
+    || echo "$side: flashed (no USB log port seen yet)"
+}
+
+flash_dongle() {
+  local file port dfu
+  file=$(fw dongle)
+  dfu=$(port_for_serial "$DONGLE_DFU_SERIAL")
+  if [ -z "$dfu" ]; then
+    port=$(port_for_serial "$DONGLE_ZMK_SERIAL")
+    if [ -n "$port" ]; then
+      echo "dongle: 1200-baud touch on $port"
+      touch_1200 "$port"
+    else
+      echo "dongle: not found. Plug it in and press its sideways RESET button."
+    fi
+    dfu=$(wait_for 60 port_for_serial "$DONGLE_DFU_SERIAL") || { echo "dongle: DFU bootloader did not appear" >&2; return 1; }
+  fi
+  sleep 1
+  echo "dongle: DFU on $dfu"
+  flash-dongle "$file" "$dfu"
+  wait_for 30 port_for_serial "$DONGLE_ZMK_SERIAL" >/dev/null && echo "dongle: running new firmware" \
+    || echo "dongle: flashed (no USB log port seen yet)"
+}
+
+rc=0
+for t in "${targets[@]}"; do
+  case "$t" in
+    left)   flash_half left "$LEFT_SERIAL" || rc=1;;
+    right)  flash_half right "$RIGHT_SERIAL" || rc=1;;
+    dongle) flash_dongle || rc=1;;
+  esac
+done
+exit $rc

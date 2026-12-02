@@ -21,3 +21,19 @@ config CHEAPINO_RP2040_ZERO_ZMK_COMPAT
     def_bool y
     depends on BOARD_RP2040_ZERO_RP2040_ZMK
     select ZMK_BOARD_COMPAT
+
+config CHEAPINO_USB_1200_BOOTLOADER
+    bool "Reboot to bootloader when the USB CDC ACM port is set to 1200 baud"
+    default y
+    depends on USB_CDC_ACM && DT_HAS_ZEPHYR_CDC_ACM_UART_ENABLED
+    depends on RETENTION_BOOT_MODE || BOARD_NRF52840DONGLE
+    select CDC_ACM_DTE_RATE_CALLBACK_SUPPORT
+
+config CHEAPINO_USB_1200_BOOTLOADER_GPREGRET
+    hex
+    default 0xB1 if BOARD_NRF52840DONGLE
+    default 0x0
+    help
+      Non-zero: write this to GPREGRET and reset (Nordic open bootloader DFU
+      magic on the PCA10059). Zero: use Zephyr retention boot mode, as
+      ZMK's &bootloader does (Adafruit UF2 bootloader on the nice!nano).

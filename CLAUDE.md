@@ -6,6 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ZMK firmware configuration for the **Cheapino v2** — a custom 36-key single-PCB keyboard. Two MCU targets are supported: **nice!nano v2** (BLE + USB) and **RP2040 Zero** (USB only). A **wireless split variant** with two independent halves and a USB dongle is planned (see below).
 
+## Flashing (wireless split)
+
+`nix develop` provides `cheapino-flash left right dongle` (any subset): downloads the latest
+successful CI run's firmware (or `--run ID` / `--dir DIR`), reboots each USB-connected device
+into its bootloader with a 1200-baud touch on its USB log port (`src/usb_1200_bootloader.c`),
+and flashes it. Devices are identified by USB serial (`scripts/devices.env`). Requires USB
+logging enabled in the device's conf. Fallbacks: halves: hold ESC+W / ENTER+O or double-tap
+reset; dongle: sideways RESET button.
+
 ## Building
 
 Firmware is built via GitHub Actions — push to `main`. No local build. Both targets are defined in `build.yaml`:

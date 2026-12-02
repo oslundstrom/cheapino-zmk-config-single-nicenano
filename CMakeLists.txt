@@ -1,6 +1,7 @@
-if(CONFIG_CHEAPINO_SLEEP_SOFT_OFF OR CONFIG_ZMK_BEHAVIOR_HALVES_OFF)
+if(CONFIG_CHEAPINO_SLEEP_SOFT_OFF OR CONFIG_ZMK_BEHAVIOR_HALVES_OFF OR CONFIG_CHEAPINO_USB_1200_BOOTLOADER)
   zephyr_library()
   zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
   zephyr_library_sources_ifdef(CONFIG_CHEAPINO_SLEEP_SOFT_OFF src/sleep_soft_off.c)
   zephyr_library_sources_ifdef(CONFIG_ZMK_BEHAVIOR_HALVES_OFF src/behavior_halves_off.c)
+  zephyr_library_sources_ifdef(CONFIG_CHEAPINO_USB_1200_BOOTLOADER src/usb_1200_bootloader.c)
 endif()

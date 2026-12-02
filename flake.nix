@@ -51,12 +51,24 @@
           nrfutil nrf5sdk-tools dfu usb-serial -pkg "$tmp/dfu.zip" -p "$port"
         '';
       };
+
+      # Download CI firmware and flash left/right/dongle (1200-baud touch → bootloader).
+      cheapino-flash = pkgs.writeShellApplication {
+        name = "cheapino-flash";
+        runtimeInputs = [ flash-dongle pkgs.gh pkgs.coreutils pkgs.gnugrep pkgs.gnused
+                          pkgs.util-linux pkgs.systemd ];
+        # udisksctl is taken from the system PATH (NixOS: services.udisks2).
+        text = ''
+          export CHEAPINO_DEVICES="''${CHEAPINO_DEVICES:-${./scripts/devices.env}}"
+          exec bash ${./scripts/cheapino-flash} "$@"
+        '';
+      };
     in
     {
-      packages.${system} = { inherit nrfutil flash-dongle; };
+      packages.${system} = { inherit nrfutil flash-dongle cheapino-flash; };
 
       devShells.${system}.default = pkgs.mkShell {
-        packages = [ nrfutil flash-dongle ];
+        packages = [ nrfutil flash-dongle cheapino-flash ];
       };
     };
 }
