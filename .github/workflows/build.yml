@@ -9,6 +9,7 @@ on:
       - 'CMakeLists.txt'
       - 'zephyr/**'
       - 'dts/**'
+      - 'snippets/**'
       - '.github/workflows/**'
   pull_request:
   workflow_dispatch:

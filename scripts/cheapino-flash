@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Flash the Cheapino wireless split from CI artifacts, hands-free.
 #
-#   cheapino-flash [--run RUN_ID] [--dir DIR] left|right|dongle ...
+#   cheapino-flash [--dev] [--run RUN_ID] [--dir DIR] left|right|dongle ...
 #
 # Firmware: downloaded from a GitHub Actions run (default: latest successful
 # run on main), or taken from --dir. Each device must be plugged in by USB.
-# Halves running ZMK are rebooted into UF2 mode via a 1200-baud touch on
-# their USB serial port. The dongle needs its RESET button (you are prompted).
+# --dev flashes the dev variants (USB logging). Halves running dev firmware are
+# rebooted into UF2 mode via a 1200-baud touch on their USB serial port;
+# production halves have no USB function, so you are asked to hold ESC+W /
+# ENTER+O (or double-tap reset). The dongle needs its RESET button (you are prompted).
 # Devices already in their bootloader are flashed directly.
 set -euo pipefail
 
@@ -15,18 +17,20 @@ here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 # shellcheck source=/dev/null
 . "${CHEAPINO_DEVICES:-$here/devices.env}"
 
-run="" dir=""
+run="" dir="" dev=""
 targets=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --run) run=$2; shift 2;;
     --dir) dir=$2; shift 2;;
+    --dev) dev=1; shift;;
     left|right|dongle) targets+=("$1"); shift;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 1;;
   esac
 done
-[ ${#targets[@]} -gt 0 ] || { echo "usage: cheapino-flash [--run ID] [--dir DIR] left|right|dongle ..." >&2; exit 1; }
+[ ${#targets[@]} -gt 0 ] || { echo "usage: cheapino-flash [--dev] [--run ID] [--dir DIR] left|right|dongle ..." >&2; exit 1; }
+[ -n "$dev" ] && echo "Dev firmware (USB logging, 1200-baud trigger)" || echo "Production firmware"
 
 if [ -z "$dir" ]; then
   if [ -z "$run" ]; then
@@ -47,11 +51,19 @@ fi
 
 fw() { # side → firmware file (works for merged and per-build artifact layouts)
   local pat
-  case "$1" in
-    left)   pat='cheapino_wireless_left-nice_nano*.uf2';;
-    right)  pat='cheapino_wireless_right-nice_nano*.uf2';;
-    dongle) pat='cheapino_wireless_dongle-nrf52840dongle*.bin';;
-  esac
+  if [ -n "$dev" ]; then
+    case "$1" in
+      left)   pat='cheapino_wireless_left-dev.uf2';;
+      right)  pat='cheapino_wireless_right-dev.uf2';;
+      dongle) pat='cheapino_wireless_dongle-dev.bin';;
+    esac
+  else
+    case "$1" in
+      left)   pat='cheapino_wireless_left-nice_nano*.uf2';;
+      right)  pat='cheapino_wireless_right-nice_nano*.uf2';;
+      dongle) pat='cheapino_wireless_dongle-nrf52840dongle*.bin';;
+    esac
+  fi
   local f; f=$(find "$dir" -type f -name "$pat" | head -n1)
   [ -n "$f" ] || { echo "No $1 firmware ($pat) in $dir" >&2; return 1; }
   echo "$f"
@@ -98,7 +110,8 @@ flash_half() { # side serial
       echo "$side: 1200-baud touch on $port"
       touch_1200 "$port"
     else
-      echo "$side: not found on USB. Plug it in and enter UF2 mode (double-tap reset or the layer key)."
+      echo "$side: no USB serial port (production firmware or unplugged)."
+      echo "$side: plug it in and enter UF2 mode: hold ESC+W (left) / ENTER+O (right), or double-tap reset."
     fi
     dev=$(wait_for "${CHEAPINO_WAIT:-60}" uf2_drive_for_serial "$serial") || { echo "$side: no UF2 drive appeared" >&2; return 1; }
   fi

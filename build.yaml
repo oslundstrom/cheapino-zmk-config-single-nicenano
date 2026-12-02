@@ -15,3 +15,16 @@ include:
     shield: cheapino_wireless_dongle
   - board: nice_nano/nrf52840/zmk
     shield: settings_reset
+  # Dev variants (USB logging; halves: 1200-baud flashing trigger) → cheapino-flash --dev
+  - board: nice_nano/nrf52840/zmk
+    shield: cheapino_wireless_left
+    snippet: cheapino-dev
+    artifact-name: cheapino_wireless_left-dev
+  - board: nice_nano/nrf52840/zmk
+    shield: cheapino_wireless_right
+    snippet: cheapino-dev
+    artifact-name: cheapino_wireless_right-dev
+  - board: nrf52840dongle/nrf52840/zmk
+    shield: cheapino_wireless_dongle
+    snippet: cheapino-dev
+    artifact-name: cheapino_wireless_dongle-dev

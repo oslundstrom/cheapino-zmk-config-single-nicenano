@@ -1,0 +1,6 @@
+# Dev mode for the wireless split: USB logging on all devices. On the halves this
+# also brings up the USB serial port used for the 1200-baud flashing trigger
+# (src/usb_1200_bootloader.c), so `cheapino-flash --dev` works hands-free.
+name: cheapino-dev
+append:
+  EXTRA_CONF_FILE: cheapino-dev.conf
