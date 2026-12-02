@@ -47,16 +47,23 @@
         /*
          * nice!nano socketed USB-C forward. The footprint is mirrored on the
          * flipped PCB, so its 031..009 header row sits over the GP29..GP14
-         * sockets (shifted one hole, like the left half). Index order matches
-         * the left half: GP29, GP28, GP27, GP14, GP15, GP26.
+         * sockets. Shifted two holes toward the USB end (vs. one on the left
+         * half) because the 031 header pin is broken: 031 now sits unused over
+         * the 3V3 socket. Index order matches the left half: GP29, GP28, GP27,
+         * GP14, GP15, GP26.
          */
         gpios
-            = <&gpio0 31 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 0: nano 031 → GP29 socket */
-            , <&gpio0 29 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 1: nano 029 → GP28 socket (middle row) */
-            , <&gpio0  2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 2: nano 002 → GP27 socket (top row) */
-            , <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 3: nano 111 → GP14 socket (inner col) */
-            , <&gpio1 13 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 4: nano 113 → GP15 socket (middle col) */
-            , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 5: nano 115 → GP26 socket (outer + thumb col) */
+            = <&gpio0 29 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 0: nano 029 → GP29 socket */
+            , <&gpio0  2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 1: nano 002 → GP28 socket (middle row) */
+            , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 2: nano 115 → GP27 socket (top row) */
+            , <&gpio0 10 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 3: nano 010 → GP14 socket (inner col), NFC pin */
+            , <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 4: nano 111 → GP15 socket (middle col) */
+            , <&gpio1 13 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* Pin 5: nano 113 → GP26 socket (outer + thumb col) */
             ;
     };
+};
+
+/* P0.10 (nano 010) is an NFC antenna pin by default; release it as a GPIO. */
+&uicr {
+    nfct-pins-as-gpios;
 };

@@ -112,16 +112,18 @@ Previous mounting (USB-C backward, `009…031` row): 111, 113, 115, 031, 029, 00
 
 Same PCB flipped, so the same RP2040-Zero sockets are used but the footprint is mirrored:
 with USB-C forward the nano's `031…009` header row sits over the GP29…GP14 sockets.
+The nano is shifted **two** holes toward the USB end (one on the left) because its 031 header
+pin is broken; 031 sits unused over the 3V3 socket.
 The right transform is the left one mirrored horizontally, with `row-offset`/`col-offset = 6`
 so it emits global positions 18–35 (peripheral transforms decide the positions the dongle receives).
 
 | Index | Role | nano pin | RP2040-Zero socket |
 |-------|------|----------|--------------------|
-| 0 | Row (bottom in transform) | 031 (P0.31) | GP29 |
-| 1 | Middle row | 029 (P0.29) | GP28 |
-| 2 | Row (top in transform) | 002 (P0.02) | GP27 |
-| 3 | Inner col | 111 (P1.11) | GP14 |
-| 4 | Middle col | 113 (P1.13) | GP15 |
-| 5 | Outer + thumb col | 115 (P1.15) | GP26 |
+| 0 | Row (bottom in transform) | 029 (P0.29) | GP29 |
+| 1 | Middle row | 002 (P0.02) | GP28 |
+| 2 | Row (top in transform) | 115 (P1.15) | GP27 |
+| 3 | Inner col | 010 (P0.10, NFC pin → `&uicr { nfct-pins-as-gpios; }`) | GP14 |
+| 4 | Middle col | 111 (P1.11) | GP15 |
+| 5 | Outer + thumb col | 113 (P1.13) | GP26 |
 
-Not yet verified on hardware.
+Top and middle rows verified with the previous (one-hole) placement; this placement not yet verified.
