@@ -17,20 +17,20 @@ here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 # shellcheck source=/dev/null
 . "${CHEAPINO_DEVICES:-$here/devices.env}"
 
-run="" dir="" dev=""
+run="" dir="" use_dev=""
 targets=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --run) run=$2; shift 2;;
     --dir) dir=$2; shift 2;;
-    --dev) dev=1; shift;;
+    --dev) use_dev=1; shift;;
     left|right|dongle) targets+=("$1"); shift;;
     -h|--help) sed -n '2,12p' "$0"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 1;;
   esac
 done
 [ ${#targets[@]} -gt 0 ] || { echo "usage: cheapino-flash [--dev] [--run ID] [--dir DIR] left|right|dongle ..." >&2; exit 1; }
-[ -n "$dev" ] && echo "Dev firmware (USB logging, 1200-baud trigger)" || echo "Production firmware"
+[ -n "$use_dev" ] && echo "Dev firmware (USB logging, 1200-baud trigger)" || echo "Production firmware"
 
 if [ -z "$dir" ]; then
   if [ -z "$run" ]; then
@@ -51,7 +51,7 @@ fi
 
 fw() { # side → firmware file (works for merged and per-build artifact layouts)
   local pat
-  if [ -n "$dev" ]; then
+  if [ -n "$use_dev" ]; then
     case "$1" in
       left)   pat='cheapino_wireless_left-dev.uf2';;
       right)  pat='cheapino_wireless_right-dev.uf2';;
