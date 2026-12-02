@@ -4,6 +4,10 @@ on:
       - 'config/**'
       - 'boards/**'
       - 'build.yaml'
+      - 'src/**'
+      - 'Kconfig'
+      - 'CMakeLists.txt'
+      - 'zephyr/**'
       - '.github/workflows/**'
   pull_request:
   workflow_dispatch:

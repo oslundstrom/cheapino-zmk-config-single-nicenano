@@ -67,3 +67,42 @@
 &uicr {
     nfct-pins-as-gpios;
 };
+
+/*
+ * Deep-sleep wakeup on the three thumb keys. Thumbs are RC(5, 0..2): the
+ * thumb-column pin (index 5) drives, the row pins (indices 0..2) read. During
+ * soft-off the thumb-column pin is held high and each row pin is armed as a
+ * wakeup input, so only the thumb keys can complete the circuit.
+ */
+/ {
+    wake_keys {
+        compatible = "gpio-keys";
+        wake_thumb_row0: wake_thumb_row0 { gpios = <&gpio0 29 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>; };
+        wake_thumb_row1: wake_thumb_row1 { gpios = <&gpio0 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>; };
+        wake_thumb_row2: wake_thumb_row2 { gpios = <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>; };
+    };
+
+    wake_thumb0: wake_thumb0 {
+        compatible = "zmk,gpio-key-wakeup-trigger";
+        trigger = <&wake_thumb_row0>;
+        wakeup-source;
+        extra-gpios = <&gpio1 13 GPIO_ACTIVE_HIGH>;
+    };
+    wake_thumb1: wake_thumb1 {
+        compatible = "zmk,gpio-key-wakeup-trigger";
+        trigger = <&wake_thumb_row1>;
+        wakeup-source;
+        extra-gpios = <&gpio1 13 GPIO_ACTIVE_HIGH>;
+    };
+    wake_thumb2: wake_thumb2 {
+        compatible = "zmk,gpio-key-wakeup-trigger";
+        trigger = <&wake_thumb_row2>;
+        wakeup-source;
+        extra-gpios = <&gpio1 13 GPIO_ACTIVE_HIGH>;
+    };
+
+    soft_off_wakers {
+        compatible = "zmk,soft-off-wakeup-sources";
+        wakeup-sources = <&wake_thumb0 &wake_thumb1 &wake_thumb2>;
+    };
+};

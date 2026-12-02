@@ -1,0 +1,5 @@
+if(CONFIG_CHEAPINO_SLEEP_SOFT_OFF)
+  zephyr_library()
+  zephyr_library_sources(src/sleep_soft_off.c)
+  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+endif()

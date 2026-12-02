@@ -1,0 +1,9 @@
+config CHEAPINO_SLEEP_SOFT_OFF
+    bool "Enter soft-off (with wakeup triggers armed) when idle sleep kicks in"
+    depends on ZMK_SLEEP && ZMK_PM_SOFT_OFF
+    default y
+    help
+      ZMK's idle-sleep path suspends devices and powers off without arming
+      the zmk,soft-off-wakeup-sources. This hooks the SLEEP activity state
+      and calls zmk_pm_soft_off() instead, so the configured wakeup keys
+      (here: the thumb keys) can wake the half.
