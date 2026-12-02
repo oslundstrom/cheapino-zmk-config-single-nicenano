@@ -1,0 +1,6 @@
+/*
+ * Peripherals need the keymap too: behaviors with "source" locality
+ * (&bootloader, &sys_reset, ...) run on the half the key is on, and only
+ * exist in that half's firmware if a keymap references them.
+ */
+#include "../cheapinov2/cheapinov2.keymap"
