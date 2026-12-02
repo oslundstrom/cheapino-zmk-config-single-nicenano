@@ -7,12 +7,12 @@ Source of truth: [`boards/shields/cheapinov2/cheapinov2.keymap`](../boards/shiel
 
 ## Quick reference: flashing and reset
 
-| Half | Hold (same hand) | Bootloader (UF2 mode) | Reset |
-|---|---|---|---|
-| Left | ESC | W | E |
-| Right | ENTER | O | I |
+| Half | Hold (same hand) | Bootloader (UF2 mode) | Reset | Both halves off |
+|---|---|---|---|---|
+| Left | ESC | W | E | R |
+| Right | ENTER | O | I | U |
 
-In a split, these run on the half whose key you press. The dongle has no keys: use its RESET button (see README).
+Bootloader and reset run on the half whose key you press. **Off** powers down both halves (the dongle stays on); wake each half with any of its thumb keys. Halves also go to sleep by themselves after 15 minutes idle on battery and wake the same way. The dongle has no keys: use its RESET button (see README).
 
 ## BASE
 
@@ -50,7 +50,7 @@ Hold **ESC** (left thumb). Also holds the left half's bootloader/reset keys.
 
 ```
 ┌───────┬───────┬───────┬───────┬───────┐   ┌───────┬───────┬───────┬───────┬───────┐
-│  Vol+ │  BOOT │ RESET │       │       │   │ BT CLR│  BT ← │  BT → │ Power │       │
+│  Vol+ │  BOOT │ RESET │  OFF  │       │   │ BT CLR│  BT ← │  BT → │ Power │       │
 ├───────┼───────┼───────┼───────┼───────┤   ├───────┼───────┼───────┼───────┼───────┤
 │       │       │       │       │  Mute │   │       │   ▽   │   ▽   │   ▽   │   ▽   │
 ├───────┼───────┼───────┼───────┼───────┤   ├───────┼───────┼───────┼───────┼───────┤
@@ -62,6 +62,7 @@ Hold **ESC** (left thumb). Also holds the left half's bootloader/reset keys.
 ```
 
 - `BOOT` = `&bootloader`, `RESET` = `&sys_reset`. Both act on the **left half** (the half the key is on). `BOOT` puts it in UF2 mode for flashing.
+- `OFF` = `&halves_off`: powers down **both** halves; the dongle stays on. Wake with a thumb key.
 - `BT CLR` clears **all** Bluetooth pairings, `BT ← / →` switch profile.
 
 ## NAV
@@ -109,7 +110,7 @@ Hold **ENTER** (right thumb). Also holds the right half's bootloader/reset keys.
 
 ```
 ┌───────┬───────┬───────┬───────┬───────┐   ┌───────┬───────┬───────┬───────┬───────┐
-│   {   │   &   │   *   │   (   │   }   │   │       │       │ RESET │  BOOT │       │
+│   {   │   &   │   *   │   (   │   }   │   │       │  OFF  │ RESET │  BOOT │       │
 ├───────┼───────┼───────┼───────┼───────┤   ├───────┼───────┼───────┼───────┼───────┤
 │   "   │   $   │   %   │   ^   │   +   │   │       │   ▽   │   ▽   │   ▽   │   ▽   │
 ├───────┼───────┼───────┼───────┼───────┤   ├───────┼───────┼───────┼───────┼───────┤
@@ -120,7 +121,7 @@ Hold **ENTER** (right thumb). Also holds the right half's bootloader/reset keys.
                 └───────┴───────┴───────┘   └───────┴───────┴───────┘
 ```
 
-- `BOOT` / `RESET` act on the **right half**.
+- `BOOT` / `RESET` act on the **right half**. `OFF` powers down both halves.
 
 ## NUMPAD
 

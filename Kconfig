@@ -7,3 +7,8 @@ config CHEAPINO_SLEEP_SOFT_OFF
       the zmk,soft-off-wakeup-sources. This hooks the SLEEP activity state
       and calls zmk_pm_soft_off() instead, so the configured wakeup keys
       (here: the thumb keys) can wake the half.
+
+config ZMK_BEHAVIOR_HALVES_OFF
+    bool
+    default y
+    depends on DT_HAS_ZMK_BEHAVIOR_HALVES_OFF_ENABLED

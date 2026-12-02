@@ -31,6 +31,16 @@
   hold-trigger-on-release;
 };
 
+/ {
+    behaviors {
+        /* Turn off both halves (dongle stays on). Wake a half with any of its thumb keys. */
+        halves_off: halves_off {
+            compatible = "zmk,behavior-halves-off";
+            #binding-cells = <0>;
+        };
+    };
+};
+
 &caps_word {
     continue-list = <UNDERSCORE MINUS BACKSPACE>;
 };
@@ -60,8 +70,8 @@
         };
         MEDIA {
           bindings = <
-          /* left: top row — W: bootloader (UF2 mode), E: reset — left half (hold left thumb ESC) */
-          &kp C_VOLUME_UP &bootloader &sys_reset &none &none
+          /* left: top row — W: bootloader (UF2), E: reset — left half; R: both halves off (hold ESC) */
+          &kp C_VOLUME_UP &bootloader &sys_reset &halves_off &none
           /* left: middle row */
           &none &none &none &none &kp C_MUTE
           /* left: bottom row */
@@ -128,8 +138,8 @@
           &kp TILDE &kp EXCL &kp AT &kp HASH &kp PIPE
           /* left: thumbs */
           &kp LEFT_PARENTHESIS &kp RIGHT_PARENTHESIS &kp UNDERSCORE
-          /* right: top row — I: reset, O: bootloader (UF2 mode) — right half (hold right thumb ENTER) */
-          &none &none &sys_reset &bootloader &none
+          /* right: top row — U: both halves off; I: reset, O: bootloader (UF2) — right half (hold ENTER) */
+          &none &halves_off &sys_reset &bootloader &none
           /* right: middle row */
           &none &trans &trans &trans &trans
           /* right: bottom row */

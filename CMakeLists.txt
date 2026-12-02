@@ -1,5 +1,6 @@
-if(CONFIG_CHEAPINO_SLEEP_SOFT_OFF)
+if(CONFIG_CHEAPINO_SLEEP_SOFT_OFF OR CONFIG_ZMK_BEHAVIOR_HALVES_OFF)
   zephyr_library()
-  zephyr_library_sources(src/sleep_soft_off.c)
   zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+  zephyr_library_sources_ifdef(CONFIG_CHEAPINO_SLEEP_SOFT_OFF src/sleep_soft_off.c)
+  zephyr_library_sources_ifdef(CONFIG_ZMK_BEHAVIOR_HALVES_OFF src/behavior_halves_off.c)
 endif()

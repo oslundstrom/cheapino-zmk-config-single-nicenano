@@ -1,0 +1,8 @@
+description: |
+  Soft-off for both keyboard halves of a dongle split. Sent to every
+  peripheral (global locality); each peripheral enters soft-off on press with
+  its wakeup triggers armed. Does nothing on the central (the dongle stays on).
+
+compatible: "zmk,behavior-halves-off"
+
+include: zero_param.yaml
