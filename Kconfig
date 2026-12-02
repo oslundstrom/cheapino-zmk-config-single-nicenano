@@ -12,3 +12,12 @@ config ZMK_BEHAVIOR_HALVES_OFF
     bool
     default y
     depends on DT_HAS_ZMK_BEHAVIOR_HALVES_OFF_ENABLED
+
+# Upstream ZMK's rp2040_zero "zmk" variant (app/boards/waveshare/rp2040_zero)
+# ships without a Kconfig file, so it never selects ZMK_BOARD_COMPAT and the
+# build workflow's compat check fails even though the build succeeds.
+# Remove this once upstream adds it.
+config CHEAPINO_RP2040_ZERO_ZMK_COMPAT
+    def_bool y
+    depends on BOARD_RP2040_ZERO_RP2040_ZMK
+    select ZMK_BOARD_COMPAT
