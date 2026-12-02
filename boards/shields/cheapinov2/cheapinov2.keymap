@@ -81,7 +81,7 @@
           /* left: thumbs */
           &none &trans &trans
           /* right: top row */
-          &bt BT_CLR_ALL &bt BT_PRV &bt BT_NXT &kp C_POWER &none
+          &none &none &none &kp C_POWER &none
           /* right: middle row */
           &none &trans &trans &trans &trans
           /* right: bottom row */

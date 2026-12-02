@@ -32,10 +32,13 @@ config ZMK_SPLIT_ROLE_CENTRAL
 config ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS
     default 2
 
+# 2 peripherals (the halves) + 1 BLE host profile. BT profiles aren't used
+# (the dongle types over USB); one slot remains because ZMK's BLE HID can't
+# be disabled while split BLE is on, and pairing it requires a passkey.
 config BT_MAX_CONN
-    default 7
+    default 3
 
 config BT_MAX_PAIRED
-    default 7
+    default 3
 
 endif # SHIELD_CHEAPINO_WIRELESS_DONGLE

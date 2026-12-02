@@ -50,7 +50,7 @@ Hold **ESC** (left thumb). Also holds the left half's bootloader/reset keys.
 
 ```
 ┌───────┬───────┬───────┬───────┬───────┐   ┌───────┬───────┬───────┬───────┬───────┐
-│  Vol+ │  BOOT │ RESET │  OFF  │       │   │ BT CLR│  BT ← │  BT → │ Power │       │
+│  Vol+ │  BOOT │ RESET │  OFF  │       │   │       │       │       │ Power │       │
 ├───────┼───────┼───────┼───────┼───────┤   ├───────┼───────┼───────┼───────┼───────┤
 │       │       │       │       │  Mute │   │       │   ▽   │   ▽   │   ▽   │   ▽   │
 ├───────┼───────┼───────┼───────┼───────┤   ├───────┼───────┼───────┼───────┼───────┤
@@ -63,7 +63,6 @@ Hold **ESC** (left thumb). Also holds the left half's bootloader/reset keys.
 
 - `BOOT` = `&bootloader`, `RESET` = `&sys_reset`. Both act on the **left half** (the half the key is on). `BOOT` puts it in UF2 mode for flashing.
 - `OFF` = `&halves_off`: powers down **both** halves; the dongle stays on. Wake with a thumb key.
-- `BT CLR` clears **all** Bluetooth pairings, `BT ← / →` switch profile.
 
 ## NAV
 
