@@ -29,6 +29,7 @@
 #include <zephyr/linker/section_tags.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/kscan.h>
+#include <zephyr/fatal.h>
 #include <zephyr/logging/log.h>
 
 #include "cheapino_soft_off.h"
@@ -124,6 +125,21 @@ void cheapino_soft_off(void) {
 
     /* 4. Off. Wakes (as a reset) on one of the armed wakeup keys. */
     sys_poweroff();
+}
+
+/*
+ * Reboot instead of halting on a fatal error: a halted half looks "off" but
+ * drains the battery and cannot be woken by its keys. The fault is recorded
+ * and logged after the reboot, like a soft-off failure.
+ */
+void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf) {
+    ARG_UNUSED(esf);
+    last_failure.magic = FAIL_MAGIC;
+    last_failure.err = (int)reason;
+    strncpy(last_failure.dev_name, "FATAL ERROR (reason=err)", sizeof(last_failure.dev_name) - 1);
+    last_failure.dev_name[sizeof(last_failure.dev_name) - 1] = '\0';
+    sys_reboot(SYS_REBOOT_COLD);
+    CODE_UNREACHABLE;
 }
 
 /* Report a recorded failure a few times after boot, once the log port is up. */
