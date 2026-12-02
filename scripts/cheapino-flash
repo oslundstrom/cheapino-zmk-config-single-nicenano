@@ -36,17 +36,25 @@ if [ -z "$dir" ]; then
   if [ ! -d "$dir" ]; then
     echo "Downloading firmware from run $run ..."
     mkdir -p "$dir"
-    (cd "$dir" && gh run download "$run" -R "$REPO" -p 'artifact-cheapino_wireless_*' >/dev/null)
+    # All builds green → one merged "firmware" artifact; otherwise per-build artifacts.
+    if ! (cd "$dir" && gh run download "$run" -R "$REPO" -n firmware >/dev/null 2>&1) &&
+       ! (cd "$dir" && gh run download "$run" -R "$REPO" -p 'artifact-cheapino_wireless_*' >/dev/null); then
+      rm -rf "$dir"; echo "No firmware artifacts in run $run" >&2; exit 1
+    fi
   fi
   echo "Firmware: run $run ($dir)"
 fi
 
-fw() { # side → firmware file
+fw() { # side → firmware file (works for merged and per-build artifact layouts)
+  local pat
   case "$1" in
-    left)   ls "$dir"/*cheapino_wireless_left-nice_nano*/*.uf2;;
-    right)  ls "$dir"/*cheapino_wireless_right-nice_nano*/*.uf2;;
-    dongle) ls "$dir"/*cheapino_wireless_dongle-nrf52840dongle*/*.bin;;
+    left)   pat='cheapino_wireless_left-nice_nano*.uf2';;
+    right)  pat='cheapino_wireless_right-nice_nano*.uf2';;
+    dongle) pat='cheapino_wireless_dongle-nrf52840dongle*.bin';;
   esac
+  local f; f=$(find "$dir" -type f -name "$pat" | head -n1)
+  [ -n "$f" ] || { echo "No $1 firmware ($pat) in $dir" >&2; return 1; }
+  echo "$f"
 }
 
 port_for_serial() { # usb serial → tty path or empty
@@ -82,7 +90,7 @@ touch_1200() { # tty → reboot device into bootloader
 
 flash_half() { # side serial
   local side=$1 serial=$2 file dev port mnt
-  file=$(fw "$side")
+  file=$(fw "$side") || return 1
   dev=$(uf2_drive_for_serial "$serial")
   if [ -z "$dev" ]; then
     port=$(port_for_serial "$serial")
@@ -105,7 +113,7 @@ flash_half() { # side serial
 
 flash_dongle() {
   local file port dfu
-  file=$(fw dongle)
+  file=$(fw dongle) || return 1
   dfu=$(port_for_serial "$DONGLE_DFU_SERIAL")
   if [ -z "$dfu" ]; then
     port=$(port_for_serial "$DONGLE_ZMK_SERIAL")
