@@ -126,4 +126,4 @@ so it emits global positions 18–35 (peripheral transforms decide the positions
 | 4 | Middle col | 111 (P1.11) | GP15 |
 | 5 | Outer + thumb col | 113 (P1.13) | GP26 |
 
-Top and middle rows verified with the previous (one-hole) placement; this placement not yet verified.
+All 18 keys verified on hardware (2026-12-02).
