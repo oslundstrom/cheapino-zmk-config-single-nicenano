@@ -17,22 +17,27 @@ Push to `main` → GitHub Actions builds both and produces artifacts.
 
 See [docs/keymap.md](docs/keymap.md) for all layers, including the per-half bootloader/reset keys.
 
-## Planned: Wireless split
+## Wireless split
 
-A future variant with two independent halves and a USB dongle:
+Two nice!nano v2 clone halves (BLE peripherals, 601230 LiPo each) and a Nordic nRF52840
+USB-A dongle (PCA10059, BLE central → USB HID). Each nice!nano is socketed into the
+Cheapino PCB's RP2040-Zero footprint; see CLAUDE.md for the pin mapping.
 
-- **Left / Right halves** — nice!nano v2 clones, BLE peripherals, OLED display, LiPo battery
-- **Dongle** — nice!nano v2 clone or nRF52840 USB-A dongle, BLE central → USB HID to PC
+| Build | Board | Shield |
+|-------|-------|--------|
+| Left half | `nice_nano/nrf52840/zmk` | `cheapino_wireless_left` |
+| Right half | `nice_nano/nrf52840/zmk` | `cheapino_wireless_right` |
+| Dongle | `nrf52840dongle/nrf52840/zmk` | `cheapino_wireless_dongle` |
 
-**Remaining phases:**
-1. Fix keymap / matrix pin mapping for left half
-2. Add OLED display
-3. Repeat for second half
-4. Wire up full wireless split with dongle
-5. Flash production nRF52840 USB-A dongle
-6. Polish — power tuning, display widgets, keymap
+- **Sleep:** halves deep-sleep after 15 min idle on battery; hold ESC + R (or ENTER + U) to
+  turn both halves off. Wake a half with any of its thumb keys.
+- **Flashing:** `nix develop -c cheapino-flash left right dongle` downloads the latest CI
+  firmware and flashes everything over USB. Halves switch to their bootloader on their own;
+  the dongle needs its sideways RESET button.
+- **Security:** the halves talk to the dongle over encrypted BLE (LE Secure Connections);
+  pairing a computer to the dongle over Bluetooth requires a passkey.
 
-**Risk items to resolve early:** charlieplex vs matrix driver for duplex wiring; ZMK deep-sleep wake bug on main branch; nice!nano clone quiescent current.
+**Remaining ideas:** OLED displays, battery-life measurements.
 
 ## Credits
 

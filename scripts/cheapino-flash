@@ -5,8 +5,8 @@
 #
 # Firmware: downloaded from a GitHub Actions run (default: latest successful
 # run on main), or taken from --dir. Each device must be plugged in by USB.
-# Halves running ZMK with USB logging are rebooted into UF2 mode via a
-# 1200-baud touch. The dongle needs its RESET button (you are prompted).
+# Halves running ZMK are rebooted into UF2 mode via a 1200-baud touch on
+# their USB serial port. The dongle needs its RESET button (you are prompted).
 # Devices already in their bootloader are flashed directly.
 set -euo pipefail
 
@@ -108,7 +108,7 @@ flash_half() { # side serial
   echo "$side: copying $(basename "$file") to $mnt"
   cp "$file" "$mnt/" && sync || true   # the drive vanishes as the board reboots
   wait_for 30 port_for_serial "$serial" >/dev/null && echo "$side: running new firmware" \
-    || echo "$side: flashed (no USB log port seen yet)"
+    || echo "$side: flashed (no USB serial port seen yet)"
 }
 
 flash_dongle() {
@@ -124,8 +124,9 @@ flash_dongle() {
   sleep 1
   echo "dongle: DFU on $dfu"
   flash-dongle "$file" "$dfu"
-  wait_for 30 port_for_serial "$DONGLE_ZMK_SERIAL" >/dev/null && echo "dongle: running new firmware" \
-    || echo "dongle: flashed (no USB log port seen yet)"
+  # The dongle has no serial port without USB logging: check the USB device itself.
+  wait_for 30 sh -c "grep -qsx '$DONGLE_ZMK_SERIAL' /sys/bus/usb/devices/*/serial && echo y" >/dev/null \
+    && echo "dongle: running new firmware" || echo "dongle: flashed (not seen on USB yet)"
 }
 
 rc=0

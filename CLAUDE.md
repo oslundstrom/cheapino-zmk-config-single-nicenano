@@ -11,8 +11,8 @@ ZMK firmware configuration for the **Cheapino v2** — a custom 36-key single-PC
 `nix develop` provides `cheapino-flash left right dongle` (any subset): downloads the latest
 successful CI run's firmware (or `--run ID` / `--dir DIR`), reboots each USB-connected device
 into its bootloader (halves: 1200-baud touch on its USB log port in `src/usb_1200_bootloader.c`),
-and flashes it. Devices are identified by USB serial (`scripts/devices.env`). Requires USB
-logging enabled in the half's conf. Fallbacks: hold ESC+W / ENTER+O or double-tap reset.
+and flashes it. Devices are identified by USB serial (`scripts/devices.env`). Requires the
+half's bare CDC ACM port (on by default in `config/cheapino_wireless_{left,right}.conf`). Fallbacks: hold ESC+W / ENTER+O or double-tap reset.
 The dongle (PCA10059) always needs its sideways RESET button: its stock bootloader only enters
 DFU on a pin reset (GPREGRET 0xB1 was tested and is ignored); `cheapino-flash` prompts for it.
 
@@ -115,8 +115,10 @@ boards/shields/cheapino_wireless/
 - board: nrf52840dongle/nrf52840/zmk   shield: cheapino_wireless_dongle
 ```
 
-**USB logging:** enabled only for dongle (`config/cheapino_wireless_dongle.conf`) and left half (`config/cheapino_wireless_left.conf`). The nice!nano ZMK variant lacks the `zephyr,cdc-acm-uart` DT node — added via `boards/nice_nano_nrf52840_zmk.overlay`.
-
+**USB logging:** off in production. Halves keep a bare CDC ACM port (no logging) for the
+1200-baud flashing trigger. To debug, set `CONFIG_ZMK_USB_LOGGING=y` in the device's conf
+(halves: instead of the four USB lines). The nice!nano ZMK variant lacks the
+`zephyr,cdc-acm-uart` DT node — added via `boards/nice_nano_nrf52840_zmk.overlay`.
 ### Left half GPIO pin mapping (nice!nano v2)
 
 The nice!nano is socketed into the RP2040-Zero footprint, USB-C forward, using its

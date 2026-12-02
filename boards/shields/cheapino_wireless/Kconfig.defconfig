@@ -13,6 +13,9 @@ endif # SHIELD_CHEAPINO_WIRELESS_LEFT
 
 if SHIELD_CHEAPINO_WIRELESS_RIGHT
 
+config ZMK_KEYBOARD_NAME
+    default "Cheapino WL"
+
 config ZMK_SPLIT
     default y
 
