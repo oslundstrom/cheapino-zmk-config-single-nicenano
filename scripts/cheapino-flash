@@ -5,9 +5,9 @@
 #
 # Firmware: downloaded from a GitHub Actions run (default: latest successful
 # run on main), or taken from --dir. Each device must be plugged in by USB.
-# If it runs ZMK with USB logging, its CDC port is set to 1200 baud to reboot
-# it into the bootloader; if it is already in its bootloader, it is flashed
-# directly; otherwise you are asked to enter the bootloader manually.
+# Halves running ZMK with USB logging are rebooted into UF2 mode via a
+# 1200-baud touch. The dongle needs its RESET button (you are prompted).
+# Devices already in their bootloader are flashed directly.
 set -euo pipefail
 
 REPO=oslundstrom/cheapino-zmk-config-single-nicenano
@@ -112,17 +112,13 @@ flash_half() { # side serial
 }
 
 flash_dongle() {
-  local file port dfu
+  # The PCA10059's stock bootloader only enters DFU on a pin reset, so no
+  # software trigger: wait for the RESET button.
+  local file dfu
   file=$(fw dongle) || return 1
   dfu=$(port_for_serial "$DONGLE_DFU_SERIAL")
   if [ -z "$dfu" ]; then
-    port=$(port_for_serial "$DONGLE_ZMK_SERIAL")
-    if [ -n "$port" ]; then
-      echo "dongle: 1200-baud touch on $port"
-      touch_1200 "$port"
-    else
-      echo "dongle: not found. Plug it in and press its sideways RESET button."
-    fi
+    echo "dongle: press its sideways RESET button (red LED pulses) ..."
     dfu=$(wait_for "${CHEAPINO_WAIT:-60}" port_for_serial "$DONGLE_DFU_SERIAL") || { echo "dongle: DFU bootloader did not appear" >&2; return 1; }
   fi
   sleep 1
